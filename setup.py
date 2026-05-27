@@ -20,8 +20,6 @@ setup(
         'matplotlib',
         'numpy',
         'scipy',
-        'torch',
-        'torchvision',
     ],
     extras_require={
         'test': [

@@ -92,6 +92,7 @@ class CrowdSim(gym.Env):
         :return:
         """
         # initial min separation distance to avoid danger penalty at beginning
+        # 
         if rule == 'square_crossing':
             self.humans = []
             for i in range(human_num):
@@ -100,6 +101,8 @@ class CrowdSim(gym.Env):
             self.humans = []
             for i in range(human_num):
                 self.humans.append(self.generate_circle_crossing_human())
+                # if i == 0:
+                #     self.humans[i].v_pref = 0
         elif rule == 'mixed':
             # mix different raining simulation with certain distribution
             static_human_num = {0: 0.05, 1: 0.2, 2: 0.2, 3: 0.3, 4: 0.1, 5: 0.15}
@@ -122,6 +125,10 @@ class CrowdSim(gym.Env):
                     human = Human(self.config, 'humans')
                     human.set(0, -10, 0, -10, 0, 0, 0)
                     self.humans.append(human)
+
+                    #mixed模式的添加
+                    self.human_num = 1
+
                 for i in range(human_num):
                     human = Human(self.config, 'humans')
                     if np.random.random() > 0.5:
@@ -259,10 +266,10 @@ class CrowdSim(gym.Env):
         if test_case is not None:
             self.case_counter[phase] = test_case
         self.global_time = 0
-        if phase == 'test':
-            self.human_times = [0] * self.human_num
-        else:
-            self.human_times = [0] * (self.human_num if self.robot.policy.multiagent_training else 1)
+        # if phase == 'test':
+        #     self.human_times = [0] * self.human_num
+        # else:
+        #     self.human_times = [0] * (self.human_num if self.robot.policy.multiagent_training else 1)
         if not self.robot.policy.multiagent_training:
             self.train_val_sim = 'circle_crossing'
 
@@ -292,6 +299,11 @@ class CrowdSim(gym.Env):
                     self.humans[2].set(5, -5, 5, 5, 0, 0, np.pi / 2)
                 else:
                     raise NotImplementedError
+                
+        if phase == 'test':
+            self.human_times = [0] * self.human_num
+        else:
+            self.human_times = [0] * (self.human_num if self.robot.policy.multiagent_training else 1)
 
         for agent in [self.robot] + self.humans:
             agent.time_step = self.time_step
@@ -362,11 +374,21 @@ class CrowdSim(gym.Env):
                     logging.debug('Collision happens between humans in step()')
 
         # check if reaching the goal
+        # end_position = np.array(self.robot.compute_position(action, self.time_step))
+        # reaching_goal = norm(end_position - np.array(self.robot.get_goal_position())) < self.robot.radius
+        start_position = np.array(self.robot.get_position())  # 这个方法是我自己加的，为了调整奖励
         end_position = np.array(self.robot.compute_position(action, self.time_step))
+
         reaching_goal = norm(end_position - np.array(self.robot.get_goal_position())) < self.robot.radius
 
+        start_distance_to_goal = norm(start_position - np.array(self.robot.get_goal_position()))
+        end_distance_to_goal = norm(end_position - np.array(self.robot.get_goal_position()))
+
+        new_reward = 2 * (-end_distance_to_goal + start_distance_to_goal) * 0.01
+
         if self.global_time >= self.time_limit - 1:
-            reward = 0
+            # reward = 0
+            reward = new_reward
             done = True
             info = Timeout()
         elif collision:
@@ -384,7 +406,8 @@ class CrowdSim(gym.Env):
             done = False
             info = Danger(dmin)
         else:
-            reward = 0
+            # reward = 0
+            reward = new_reward
             done = False
             info = Nothing()
 

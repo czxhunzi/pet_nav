@@ -23,26 +23,45 @@ def main():
     parser.add_argument('--output_dir', type=str, default='data/output')
     parser.add_argument('--weights', type=str)
     parser.add_argument('--resume', default=False, action='store_true')
-    parser.add_argument('--gpu', default=False, action='store_true')
+    parser.add_argument('--gpu', default=True, action='store_true')
     parser.add_argument('--debug', default=False, action='store_true')
     args = parser.parse_args()
 
     # configure paths
-    make_new_dir = True
-    if os.path.exists(args.output_dir):
-        key = input('Output directory already exists! Overwrite the folder? (y/n)')
-        if key == 'y' and not args.resume:
-            shutil.rmtree(args.output_dir)
-        else:
-            make_new_dir = False
-            args.env_config = os.path.join(args.output_dir, os.path.basename(args.env_config))
-            args.policy_config = os.path.join(args.output_dir, os.path.basename(args.policy_config))
-            args.train_config = os.path.join(args.output_dir, os.path.basename(args.train_config))
-    if make_new_dir:
-        os.makedirs(args.output_dir)
-        shutil.copy(args.env_config, args.output_dir)
-        shutil.copy(args.policy_config, args.output_dir)
-        shutil.copy(args.train_config, args.output_dir)
+    # make_new_dir = True
+    # if os.path.exists(args.output_dir):
+    #     key = input('Output directory already exists! Overwrite the folder? (y/n)')
+    #     if key == 'y' and not args.resume:
+    #         shutil.rmtree(args.output_dir)
+    #     else:
+    #         make_new_dir = False
+    #         args.env_config = os.path.join(args.output_dir, os.path.basename(args.env_config))
+    #         args.policy_config = os.path.join(args.output_dir, os.path.basename(args.policy_config))
+    #         args.train_config = os.path.join(args.output_dir, os.path.basename(args.train_config))
+    # if make_new_dir:
+    #     os.makedirs(args.output_dir)
+    #     shutil.copy(args.env_config, args.output_dir)
+    #     shutil.copy(args.policy_config, args.output_dir)
+    #     shutil.copy(args.train_config, args.output_dir)
+    # log_file = os.path.join(args.output_dir, 'output.log')
+    # il_weight_file = os.path.join(args.output_dir, 'il_model.pth')
+    # rl_weight_file = os.path.join(args.output_dir, 'rl_model.pth')
+
+    base_dir = args.output_dir
+    output_dir = base_dir
+    idx = 1
+
+    while os.path.exists(output_dir):
+        output_dir = f"{base_dir}_{idx}"
+        idx += 1
+
+    args.output_dir = output_dir
+    os.makedirs(args.output_dir)
+
+    shutil.copy(args.env_config, args.output_dir)
+    shutil.copy(args.policy_config, args.output_dir)
+    shutil.copy(args.train_config, args.output_dir)
+
     log_file = os.path.join(args.output_dir, 'output.log')
     il_weight_file = os.path.join(args.output_dir, 'il_model.pth')
     rl_weight_file = os.path.join(args.output_dir, 'rl_model.pth')
